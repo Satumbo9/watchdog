@@ -2,34 +2,26 @@ import boto3
 import os 
 from dotenv import load_dotenv 
 
-
-
 # Loading env variables
 load_dotenv()
 
-
-
-
-
-
 try: 
-    try:
-        s3_client = boto3.client(
-        "s3",
-        endpoint_url=os.getenv("ENDPOINT_URL"),
-        aws_access_key_id=os.getenv("AWS_ACCESS_KEY_ID"),
-        aws_secret_access_key=os.getenv("AWS_SECRET_ACCESS_KEY"))
+
+    s3_client = boto3.client(
+    "s3",
+    aws_access_key_id=os.getenv("AWS_ACCESS_KEY_ID"),
+    aws_secret_access_key=os.getenv("AWS_SECRET_ACCESS_KEY"),
+    region_name=os.getenv("REGION"),        
+    )
         
-    except Exception as e: 
-        print(f"Unable to log to the bucket, {e}")
+  
 
     response = s3_client.list_buckets()
-    print("Connected to the s3 bucket")
+    print("Connected to the AWS S3")
 
-    # Improved code must be written
-    # for bucket in response['Bickets']:
-    #     print(f"- {bucket['Name']}")
 
+    for bucket in response["Buckets"]:
+        print(f"- {bucket['Name']}")
 
 except Exception as e:
-    print("Error connecting to Bucket")
+    print(f"Error connecting to Bucket, {e}")
