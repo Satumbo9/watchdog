@@ -1,44 +1,58 @@
-import mss 
-import mss.tools
+import time
 from datetime import datetime
 from pathlib import Path
-import time
+
+import mss
+import mss.tools
+
+from util.s3_backup import upload_bytes
 
 """
-Captures screenshots every 10 seconds and uploads them 
+Captures screenshots every 10 seconds and uploads them
 to an AWS S3 bucket for secure storage and later review.
 
-EDUCATIONAL PURPOSE: Demonstrates automated screen 
+EDUCATIONAL PURPOSE: Demonstrates automated screen
 monitoring and cloud storage integration for transparent,
 consent-based parental supervision.
 """
 
-INTERVAL = 0.1 * 60 # Takes screenshot on every 10 seconds 
-OUTPUT_DIR = Path('screenshots') # Name of the folder 
-OUTPUT_DIR.mkdir(exist_ok=True) # Creates a new folder and ignore if it already exists
-date_format = datetime.now().strftime("%Y-%m-%d_%H-%M-%S") # date format to combine with filename 
+INTERVAL = 10  # seconds between screenshots
+OUTPUT_DIR = Path("screenshots")
+OUTPUT_DIR.mkdir(exist_ok=True)
+KEEP_LOCAL_COPY = False  # set True if you also want files kept on disk
 
 
-try:
-    with mss.MSS() as sct: 
-        
-        # Capture the entire screen 
+def main():
+    with mss.MSS() as sct:
+        monitor_index = 1  # sct.monitors[0] is the union of all screens
+        next_run = time.time()
 
-        next_run = time.time() #next run -> schedule
-        while True: 
-            time_stamp = datetime.now()
-            filename = OUTPUT_DIR / f"screenshot_{time_stamp}.png"
+        while True:
+            timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+            filename = OUTPUT_DIR / f"screenshot_{timestamp}.png"
 
-            # Taking screenshots
-            screenshot = sct.grab(sct.monitors[1])
-            mss.tools.to_png(screenshot.rgb, screenshot.size, output=(filename))
-            
-            next_run += INTERVAL # scheduling 
+            screenshot = sct.grab(sct.monitors[monitor_index])
+            png_bytes = mss.tools.to_png(screenshot.rgb, screenshot.size)
 
-            print(f"Saved {filename}")
+            if KEEP_LOCAL_COPY:
+                filename.write_bytes(png_bytes)
+
+            try:
+                upload_bytes(
+                    png_bytes,
+                    f"watchdogs/{timestamp}_monitor{monitor_index}.png",
+                    content_type="image/png",
+                )
+                print(f"Uploaded {filename.name}")
+            except Exception as e:
+                print(f"Upload failed for {filename.name}: {e}")
+
+            next_run += INTERVAL
             time.sleep(max(0, next_run - time.time()))
 
-except KeyboardInterrupt as e:
-    print(f"{e}: WatchDog stopped by user")
-finally: 
-    print("DONE!!!")
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt as e: 
+        print("Script stopped by user")
