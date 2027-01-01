@@ -1,10 +1,9 @@
 import time
 from datetime import datetime
 from pathlib import Path
-
+import os
 import mss
 import mss.tools
-
 from util.s3_backup import upload_bytes
 
 """
@@ -20,8 +19,8 @@ INTERVAL = 10  # seconds between screenshots
 OUTPUT_DIR = Path("screenshots")
 OUTPUT_DIR.mkdir(exist_ok=True)
 KEEP_LOCAL_COPY = False  # set True if you also want files kept on disk
-
-
+os_username = os.popen('whoami').read()
+print(f"OS/username : {os_username}")
 def main():
     with mss.MSS() as sct:
         monitor_index = 1  # sct.monitors[0] is the union of all screens
@@ -29,7 +28,7 @@ def main():
 
         while True:
             timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-            filename = OUTPUT_DIR / f"screenshot_{timestamp}.png"
+            filename = OUTPUT_DIR / f"monitor{monitor_index}_{timestamp}_{os_username}.png"
 
             screenshot = sct.grab(sct.monitors[monitor_index])
             png_bytes = mss.tools.to_png(screenshot.rgb, screenshot.size)
@@ -40,7 +39,7 @@ def main():
             try:
                 upload_bytes(
                     png_bytes,
-                    f"watchdogs/{timestamp}_monitor{monitor_index}.png",
+                    f"{os_username}/monitor{monitor_index}_{timestamp}_{os_username}.png",
                     content_type="image/png",
                 )
                 print(f"Uploaded {filename.name}")
