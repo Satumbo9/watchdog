@@ -13,10 +13,6 @@ s3_client = boto3.client(
 )
 
 
-
-
-
-
 def check_connection():
     """This function check the connection with the S3 bucket and gives us a feedback """
      
