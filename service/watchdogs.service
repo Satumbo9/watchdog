@@ -1,18 +1,16 @@
 [Unit]
-Description=Watchdogs 
-After=network-online.target 
+Description=Watchdogs Monitoring Service
 Wants=network-online.target
-
+After=network-online.target
 
 [Service]
-Type=simple 
+Type=simple
 User=satumbo9
 WorkingDirectory=/home/satumbo9/techlab/watchdog/src
 ExecStart=/usr/bin/python3 /home/satumbo9/techlab/watchdog/src/watchdog.py
-Restart=always
+EnvironmentFile=/home/satumbo9/techlab/watchdog/.env
+Restart=on-failure
 RestartSec=5
-EnvironmentFile=/home/satumbo9/techlab/watchdog/.env 
-
 
 [Install]
 WantedBy=multi-user.target
